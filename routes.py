@@ -484,28 +484,124 @@ def deliveries():
     
     return render_template('deliveries/list.html', deliveries=deliveries, status=status, status_options=status_options)
 
-# ==================== 售后管理 ====================
+# ==================== 售后管理工具函数 ====================
+def create_after_sales_log(after_sale_id, action, old_status=None, new_status=None, notes=None, details=None):
+    """创建售后处理日志"""
+    log = AfterSalesLog(
+        after_sales_id=after_sale_id,
+        operator_id=current_user.id,
+        action=action,
+        old_status=old_status,
+        new_status=new_status,
+        notes=notes,
+        details=details
+    )
+    db.session.add(log)
+    return log
+
+def get_status_display():
+    """获取状态显示映射"""
+    return {
+        'pending': {'text': '待处理', 'class': 'bg-secondary', 'order': 1},
+        'assigned': {'text': '已分配', 'class': 'bg-info', 'order': 2},
+        'investigating': {'text': '调查中', 'class': 'bg-warning', 'order': 3},
+        'negotiating': {'text': '协商中', 'class': 'bg-primary', 'order': 4},
+        'resolved': {'text': '已解决', 'class': 'bg-success', 'order': 5},
+        'rejected': {'text': '已拒绝', 'class': 'bg-danger', 'order': 6},
+        'reopened': {'text': '重新开放', 'class': 'bg-dark', 'order': 0}
+    }
+
+def get_priority_display():
+    """获取优先级显示映射"""
+    return {
+        'low': {'text': '低', 'class': 'bg-secondary', 'order': 1},
+        'medium': {'text': '中', 'class': 'bg-primary', 'order': 2},
+        'high': {'text': '高', 'class': 'bg-warning', 'order': 3},
+        'urgent': {'text': '紧急', 'class': 'bg-danger', 'order': 4}
+    }
+
+def get_complaint_types():
+    """获取投诉类型列表"""
+    return [
+        ('quality', '质量问题（鲜花不新鲜、枯萎等）'),
+        ('damaged', '商品损坏（包装破损、挤压变形等）'),
+        ('missing', '缺少商品（漏发、少发等）'),
+        ('wrong_item', '送错商品（品种、数量错误等）'),
+        ('delivery', '配送问题（延迟、地址错误等）'),
+        ('price', '价格争议（标价与实收不符等）'),
+        ('service', '服务态度（客服、配送员态度等）'),
+        ('other', '其他问题')
+    ]
+
+# ==================== 售后管理路由 ====================
 @main.route('/after_sales')
 @login_required
 def after_sales():
     """售后列表"""
     status = request.args.get('status', 'all')
+    priority = request.args.get('priority', 'all')
     
     query = AfterSales.query
     if status != 'all':
         query = query.filter_by(status=status)
+    if priority != 'all':
+        query = query.filter_by(priority=priority)
     
-    after_sales_list = query.order_by(AfterSales.created_at.desc()).all()
+    after_sales_list = query.order_by(
+        db.case(
+            (AfterSales.priority == 'urgent', 4),
+            (AfterSales.priority == 'high', 3),
+            (AfterSales.priority == 'medium', 2),
+            (AfterSales.priority == 'low', 1),
+            else_=0
+        ).desc(),
+        AfterSales.created_at.desc()
+    ).all()
     
     status_options = [
         ('all', '全部'),
         ('pending', '待处理'),
+        ('assigned', '已分配'),
         ('investigating', '调查中'),
+        ('negotiating', '协商中'),
         ('resolved', '已解决'),
         ('rejected', '已拒绝')
     ]
     
-    return render_template('after_sales/list.html', after_sales_list=after_sales_list, status=status, status_options=status_options)
+    priority_options = [
+        ('all', '全部优先级'),
+        ('urgent', '紧急'),
+        ('high', '高'),
+        ('medium', '中'),
+        ('low', '低')
+    ]
+    
+    users = User.query.all()
+    
+    return render_template('after_sales/list.html', 
+                          after_sales_list=after_sales_list, 
+                          status=status, 
+                          status_options=status_options,
+                          priority=priority,
+                          priority_options=priority_options,
+                          status_display=get_status_display(),
+                          priority_display=get_priority_display(),
+                          users=users)
+
+@main.route('/after_sales/<int:id>')
+@login_required
+def after_sales_detail(id):
+    """售后详情"""
+    after_sale = AfterSales.query.get_or_404(id)
+    logs = AfterSalesLog.query.filter_by(after_sales_id=id).order_by(AfterSalesLog.created_at.asc()).all()
+    users = User.query.all()
+    
+    return render_template('after_sales/detail.html',
+                          after_sale=after_sale,
+                          logs=logs,
+                          status_display=get_status_display(),
+                          priority_display=get_priority_display(),
+                          users=users)
 
 @main.route('/after_sales/add', methods=['GET', 'POST'])
 @login_required
@@ -520,15 +616,28 @@ def add_after_sales():
                 order_id=order.id,
                 customer_id=order.customer_id,
                 complaint_type=request.form.get('complaint_type'),
-                description=request.form.get('description')
+                description=request.form.get('description'),
+                priority=request.form.get('priority', 'medium'),
+                contact_person=request.form.get('contact_person'),
+                contact_phone=request.form.get('contact_phone')
             )
             db.session.add(after_sale)
             
             order.status = 'after_sales'
             
+            db.session.flush()
+            
+            create_after_sales_log(
+                after_sale.id,
+                action='create',
+                new_status='pending',
+                notes=f'创建售后申请，类型：{request.form.get("complaint_type")}',
+                details=f'问题描述：{request.form.get("description")}'
+            )
+            
             db.session.commit()
             flash('售后申请已提交！', 'success')
-            return redirect(url_for('main.after_sales'))
+            return redirect(url_for('main.after_sales_detail', id=after_sale.id))
         else:
             flash('订单不存在！', 'danger')
     
@@ -536,29 +645,152 @@ def add_after_sales():
         Order.status.notin_(['cancelled', 'after_sales'])
     ).all()
     
-    complaint_types = [
-        ('quality', '质量问题'),
-        ('delivery', '配送问题'),
-        ('wrong_item', '送错商品'),
-        ('other', '其他')
-    ]
-    
-    return render_template('after_sales/form.html', orders=orders, complaint_types=complaint_types, after_sale=None)
+    return render_template('after_sales/form.html', 
+                          orders=orders, 
+                          complaint_types=get_complaint_types(),
+                          priorities=get_priority_display().items(),
+                          after_sale=None)
 
-@main.route('/after_sales/<int:id>/handle', methods=['POST'])
+@main.route('/orders/<int:order_id>/after_sales', methods=['GET', 'POST'])
 @login_required
-def handle_after_sales(id):
-    """处理售后"""
-    after_sale = AfterSales.query.get_or_404(id)
-    action = request.form.get('action')
+def add_after_sales_from_order(order_id):
+    """从订单详情页发起售后"""
+    order = Order.query.get_or_404(order_id)
     
-    if action == 'investigate':
+    if request.method == 'POST':
+        after_sale = AfterSales(
+            order_id=order.id,
+            customer_id=order.customer_id,
+            complaint_type=request.form.get('complaint_type'),
+            description=request.form.get('description'),
+            priority=request.form.get('priority', 'medium'),
+            contact_person=request.form.get('contact_person'),
+            contact_phone=request.form.get('contact_phone')
+        )
+        db.session.add(after_sale)
+        
+        order.status = 'after_sales'
+        
+        db.session.flush()
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='create',
+            new_status='pending',
+            notes=f'从订单{order.order_number}创建售后申请',
+            details=f'问题描述：{request.form.get("description")}'
+        )
+        
+        db.session.commit()
+        flash('售后申请已提交！', 'success')
+        return redirect(url_for('main.after_sales_detail', id=after_sale.id))
+    
+    return render_template('after_sales/form.html',
+                          order=order,
+                          orders=[order],
+                          complaint_types=get_complaint_types(),
+                          priorities=get_priority_display().items(),
+                          after_sale=None,
+                          from_order=True)
+
+@main.route('/after_sales/<int:id>/assign', methods=['POST'])
+@login_required
+def assign_after_sales(id):
+    """分配售后处理人"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    assigned_to = request.form.get('assigned_to')
+    if assigned_to:
+        after_sale.assigned_to = int(assigned_to)
+        after_sale.status = 'assigned'
+        
+        assignee = User.query.get(assigned_to)
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='assign',
+            old_status=old_status,
+            new_status='assigned',
+            notes=f'分配给 {assignee.username if assignee else "未知用户"} 处理',
+            details=request.form.get('notes', '')
+        )
+        
+        db.session.commit()
+        flash('售后已分配处理人！', 'info')
+    else:
+        flash('请选择处理人！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/investigate', methods=['POST'])
+@login_required
+def investigate_after_sales(id):
+    """开始调查"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    if old_status in ['pending', 'assigned', 'reopened']:
         after_sale.status = 'investigating'
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='investigate',
+            old_status=old_status,
+            new_status='investigating',
+            notes='开始调查',
+            details=request.form.get('notes', '')
+        )
+        
+        db.session.commit()
         flash('已开始调查！', 'info')
-    elif action == 'resolve':
+    else:
+        flash('当前状态无法开始调查！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/negotiate', methods=['POST'])
+@login_required
+def negotiate_after_sales(id):
+    """进入协商阶段"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    if old_status == 'investigating':
+        after_sale.status = 'negotiating'
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='negotiate',
+            old_status=old_status,
+            new_status='negotiating',
+            notes='进入协商阶段',
+            details=request.form.get('notes', '')
+        )
+        
+        db.session.commit()
+        flash('已进入协商阶段！', 'info')
+    else:
+        flash('当前状态无法进入协商阶段！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/resolve', methods=['POST'])
+@login_required
+def resolve_after_sales(id):
+    """解决售后"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    if old_status in ['investigating', 'negotiating', 'reopened']:
         after_sale.status = 'resolved'
-        after_sale.resolution = request.form.get('resolution')
-        after_sale.refund_amount = float(request.form.get('refund_amount', 0))
+        after_sale.resolution = request.form.get('resolution', '')
+        refund_amount = float(request.form.get('refund_amount', 0))
+        after_sale.refund_amount = refund_amount
+        
+        if refund_amount > 0:
+            after_sale.refund_status = 'pending'
+        
         after_sale.handled_by = current_user.id
         after_sale.handled_at = datetime.utcnow()
         
@@ -566,10 +798,32 @@ def handle_after_sales(id):
         if order:
             order.status = 'delivered'
         
+        create_after_sales_log(
+            after_sale.id,
+            action='resolve',
+            old_status=old_status,
+            new_status='resolved',
+            notes=f'售后已解决，退款金额：¥{refund_amount:.2f}',
+            details=f'处理方案：{request.form.get("resolution", "")}'
+        )
+        
+        db.session.commit()
         flash('售后已解决！', 'success')
-    elif action == 'reject':
+    else:
+        flash('当前状态无法解决！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/reject', methods=['POST'])
+@login_required
+def reject_after_sales(id):
+    """拒绝售后申请"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    if old_status in ['investigating', 'negotiating', 'reopened']:
         after_sale.status = 'rejected'
-        after_sale.resolution = request.form.get('resolution')
+        after_sale.resolution = request.form.get('resolution', '')
         after_sale.handled_by = current_user.id
         after_sale.handled_at = datetime.utcnow()
         
@@ -577,10 +831,126 @@ def handle_after_sales(id):
         if order:
             order.status = 'delivered'
         
-        flash('售后已拒绝！', 'warning')
+        create_after_sales_log(
+            after_sale.id,
+            action='reject',
+            old_status=old_status,
+            new_status='rejected',
+            notes='售后申请被拒绝',
+            details=f'拒绝原因：{request.form.get("resolution", "")}'
+        )
+        
+        db.session.commit()
+        flash('售后申请已拒绝！', 'warning')
+    else:
+        flash('当前状态无法拒绝！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/reopen', methods=['POST'])
+@login_required
+def reopen_after_sales(id):
+    """重新开放售后"""
+    after_sale = AfterSales.query.get_or_404(id)
+    old_status = after_sale.status
+    
+    if old_status in ['resolved', 'rejected']:
+        after_sale.status = 'reopened'
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='reopen',
+            old_status=old_status,
+            new_status='reopened',
+            notes='售后重新开放',
+            details=request.form.get('notes', '')
+        )
+        
+        order = after_sale.order
+        if order:
+            order.status = 'after_sales'
+        
+        db.session.commit()
+        flash('售后已重新开放！', 'info')
+    else:
+        flash('只有已解决或已拒绝的售后才能重新开放！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/add_note', methods=['POST'])
+@login_required
+def add_after_sales_note(id):
+    """添加内部备注"""
+    after_sale = AfterSales.query.get_or_404(id)
+    
+    notes = request.form.get('notes', '')
+    if notes:
+        current_notes = after_sale.internal_notes or ''
+        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M')
+        new_note = f'[{timestamp}] {current_user.username}: {notes}'
+        after_sale.internal_notes = current_notes + '\n' + new_note if current_notes else new_note
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='note',
+            notes='添加内部备注',
+            details=notes
+        )
+        
+        db.session.commit()
+        flash('备注已添加！', 'info')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/update_priority', methods=['POST'])
+@login_required
+def update_after_sales_priority(id):
+    """更新优先级"""
+    after_sale = AfterSales.query.get_or_404(id)
+    
+    old_priority = after_sale.priority
+    new_priority = request.form.get('priority', 'medium')
+    
+    after_sale.priority = new_priority
+    
+    priority_map = get_priority_display()
+    old_text = priority_map.get(old_priority, {}).get('text', old_priority)
+    new_text = priority_map.get(new_priority, {}).get('text', new_priority)
+    
+    create_after_sales_log(
+        after_sale.id,
+        action='note',
+        notes=f'优先级从"{old_text}"更改为"{new_text}"',
+        details=request.form.get('notes', '')
+    )
     
     db.session.commit()
-    return redirect(url_for('main.after_sales'))
+    flash('优先级已更新！', 'info')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
+
+@main.route('/after_sales/<int:id>/refund', methods=['POST'])
+@login_required
+def process_after_sales_refund(id):
+    """处理退款"""
+    after_sale = AfterSales.query.get_or_404(id)
+    
+    if after_sale.refund_status == 'pending':
+        after_sale.refund_status = 'completed'
+        
+        create_after_sales_log(
+            after_sale.id,
+            action='refund',
+            notes=f'退款已处理，金额：¥{after_sale.refund_amount:.2f}',
+            details=request.form.get('notes', '')
+        )
+        
+        db.session.commit()
+        flash('退款已处理完成！', 'success')
+    else:
+        flash('当前退款状态无法处理！', 'warning')
+    
+    return redirect(url_for('main.after_sales_detail', id=id))
 
 # ==================== 销售统计 ====================
 @main.route('/sales_statistics')

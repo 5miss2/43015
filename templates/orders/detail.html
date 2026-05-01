@@ -73,7 +73,19 @@
                 </button>
                 {% endif %}
                 
-                {% if order.status not in ['delivered', 'cancelled'] %}
+                {% if order.status == 'delivered' %}
+                <a href="{{ url_for('main.add_after_sales_from_order', order_id=order.id) }}" class="btn btn-danger">
+                    <i class="bi bi-exclamation-triangle"></i> 发起售后
+                </a>
+                {% endif %}
+                
+                {% if order.status == 'after_sales' and order.after_sales %}
+                <a href="{{ url_for('main.after_sales_detail', id=order.after_sales[0].id) }}" class="btn btn-danger">
+                    <i class="bi bi-exclamation-triangle"></i> 查看售后
+                </a>
+                {% endif %}
+                
+                {% if order.status not in ['delivered', 'cancelled', 'after_sales'] %}
                 <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
                     <i class="bi bi-x-circle"></i> 取消订单
                 </button>

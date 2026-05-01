@@ -187,25 +187,64 @@ class AfterSales(db.Model):
     customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=False)
     
     complaint_type = db.Column(db.String(50), nullable=False)
-    # quality: 质量问题, delivery: 配送问题, wrong_item: 送错商品, other: 其他
+    # quality: 质量问题, delivery: 配送问题, wrong_item: 送错商品, 
+    # missing: 缺少商品, damaged: 商品损坏, other: 其他
     
     description = db.Column(db.Text, nullable=False)
     status = db.Column(db.String(20), nullable=False, default='pending')
-    # pending: 待处理, investigating: 调查中, resolved: 已解决, rejected: 已拒绝
+    # pending: 待处理, assigned: 已分配, investigating: 调查中, 
+    # negotiating: 协商中, resolved: 已解决, rejected: 已拒绝, reopened: 重新开放
+    
+    priority = db.Column(db.String(20), default='medium')
+    # low: 低, medium: 中, high: 高, urgent: 紧急
     
     resolution = db.Column(db.Text)
     refund_amount = db.Column(db.Float, default=0.0)
+    refund_status = db.Column(db.String(20), default='none')
+    # none: 无退款, pending: 待退款, completed: 已退款
     
+    contact_person = db.Column(db.String(100))
+    contact_phone = db.Column(db.String(20))
+    evidence_images = db.Column(db.Text)
+    
+    assigned_to = db.Column(db.Integer, db.ForeignKey('user.id'))
     handled_by = db.Column(db.Integer, db.ForeignKey('user.id'))
     handled_at = db.Column(db.DateTime)
+    
+    internal_notes = db.Column(db.Text)
     
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
-    handler = db.relationship('User', backref='handled_after_sales')
+    handler = db.relationship('User', backref='handled_after_sales', foreign_keys=[handled_by])
+    assignee = db.relationship('User', backref='assigned_after_sales', foreign_keys=[assigned_to])
+    
+    logs = db.relationship('AfterSalesLog', backref='after_sale', lazy=True, cascade='all, delete-orphan')
     
     def __repr__(self):
         return f'<AfterSales order_id={self.order_id}>'
+
+class AfterSalesLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    after_sales_id = db.Column(db.Integer, db.ForeignKey('after_sales.id'), nullable=False)
+    
+    operator_id = db.Column(db.Integer, db.ForeignKey('user.id'))
+    action = db.Column(db.String(50), nullable=False)
+    # create: 创建, assign: 分配, investigate: 开始调查, negotiate: 协商, 
+    # resolve: 解决, reject: 拒绝, reopen: 重新开放, note: 添加备注, refund: 退款
+    
+    old_status = db.Column(db.String(20))
+    new_status = db.Column(db.String(20))
+    
+    notes = db.Column(db.Text)
+    details = db.Column(db.Text)
+    
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    operator = db.relationship('User', backref='after_sales_logs')
+    
+    def __repr__(self):
+        return f'<AfterSalesLog after_sales_id={self.after_sales_id} action={self.action}>'
 
 class SalesRecord(db.Model):
     id = db.Column(db.Integer, primary_key=True)
