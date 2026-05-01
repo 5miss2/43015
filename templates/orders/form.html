@@ -5,7 +5,7 @@
 {% block page_title %}{% if order %}编辑订单{% else %}新建订单{% endif %}{% endblock %}
 
 {% block page_actions %}
-<a href="{{ url_for('orders') }}" class="btn btn-sm btn-outline-secondary">
+<a href="{{ url_for('main.orders') }}" class="btn btn-sm btn-outline-secondary">
     <i class="bi bi-arrow-left"></i> 返回列表
 </a>
 {% endblock %}
@@ -253,7 +253,7 @@
     
     <!-- 提交按钮 -->
     <div class="d-flex justify-content-end">
-        <a href="{{ url_for('orders') }}" class="btn btn-secondary me-2">
+        <a href="{{ url_for('main.orders') }}" class="btn btn-secondary me-2">
             <i class="bi bi-x"></i> 取消
         </a>
         <button type="submit" class="btn btn-primary">

@@ -5,7 +5,7 @@
 {% block page_title %}订单详情{% endblock %}
 
 {% block page_actions %}
-<a href="{{ url_for('orders') }}" class="btn btn-sm btn-outline-secondary">
+<a href="{{ url_for('main.orders') }}" class="btn btn-sm btn-outline-secondary">
     <i class="bi bi-arrow-left"></i> 返回列表
 </a>
 {% endblock %}
@@ -38,7 +38,7 @@
             <div class="col-md-6 text-end">
                 <!-- 操作按钮 -->
                 {% if order.status == 'pending' %}
-                <form action="{{ url_for('confirm_order', id=order.id) }}" method="POST" class="d-inline">
+                <form action="{{ url_for('main.confirm_order', id=order.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-check-circle"></i> 确认接单
                     </button>
@@ -46,7 +46,7 @@
                 {% endif %}
                 
                 {% if order.status == 'confirmed' %}
-                <form action="{{ url_for('start_production', id=order.id) }}" method="POST" class="d-inline">
+                <form action="{{ url_for('main.start_production', id=order.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-info">
                         <i class="bi bi-tools"></i> 开始制作
                     </button>
@@ -54,7 +54,7 @@
                 {% endif %}
                 
                 {% if order.status == 'production' %}
-                <form action="{{ url_for('complete_production', id=order.id) }}" method="POST" class="d-inline">
+                <form action="{{ url_for('main.complete_production', id=order.id) }}" method="POST" class="d-inline">
                     <button type="submit" class="btn btn-warning">
                         <i class="bi bi-box"></i> 完成制作
                     </button>
@@ -316,7 +316,7 @@
                 <h5 class="modal-title">分配配送员</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ url_for('assign_delivery', id=order.id) }}" method="POST">
+            <form action="{{ url_for('main.assign_delivery', id=order.id) }}" method="POST">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="delivery_person_id" class="form-label">选择配送员</label>
@@ -349,7 +349,7 @@
                 <h5 class="modal-title">确认签收</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ url_for('confirm_delivery', id=order.id) }}" method="POST">
+            <form action="{{ url_for('main.confirm_delivery', id=order.id) }}" method="POST">
                 <div class="modal-body">
                     <div class="mb-3">
                         <label for="signature" class="form-label">签收人</label>
@@ -374,7 +374,7 @@
                 <h5 class="modal-title">取消订单</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ url_for('cancel_order', id=order.id) }}" method="POST">
+            <form action="{{ url_for('main.cancel_order', id=order.id) }}" method="POST">
                 <div class="modal-body">
                     <p class="text-danger">确定要取消订单 {{ order.order_number }} 吗？</p>
                     <div class="mb-3">

@@ -5,7 +5,7 @@
 {% block page_title %}订单管理{% endblock %}
 
 {% block page_actions %}
-<a href="{{ url_for('add_order') }}" class="btn btn-sm btn-primary">
+<a href="{{ url_for('main.add_order') }}" class="btn btn-sm btn-primary">
     <i class="bi bi-plus-circle"></i> 新建订单
 </a>
 {% endblock %}
@@ -16,7 +16,7 @@
     <div class="card-body">
         <div class="btn-group" role="group">
             {% for value, label in status_options %}
-            <a href="{{ url_for('orders', status=value) }}" 
+            <a href="{{ url_for('main.orders', status=value) }}" 
                class="btn btn-sm {% if status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
                 {{ label }}
             </a>
@@ -47,7 +47,7 @@
                     {% for order in orders %}
                     <tr>
                         <td>
-                            <a href="{{ url_for('order_detail', id=order.id) }}" class="text-decoration-none">
+                            <a href="{{ url_for('main.order_detail', id=order.id) }}" class="text-decoration-none">
                                 <strong>{{ order.order_number }}</strong>
                             </a>
                         </td>
@@ -73,7 +73,7 @@
                         </td>
                         <td>{{ order.order_date.strftime('%Y-%m-%d %H:%M') if order.order_date else '-' }}</td>
                         <td>
-                            <a href="{{ url_for('order_detail', id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                            <a href="{{ url_for('main.order_detail', id=order.id) }}" class="btn btn-sm btn-outline-primary">
                                 <i class="bi bi-eye"></i> 详情
                             </a>
                         </td>

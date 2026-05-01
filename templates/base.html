@@ -40,7 +40,7 @@
     <!-- 导航栏 -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container-fluid">
-            <a class="navbar-brand" href="{{ url_for('index') }}">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
                 <i class="bi bi-flower1"></i> 花店订单配送系统
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -59,7 +59,7 @@
                             </span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                            <li><a class="dropdown-item" href="{{ url_for('main.logout') }}">
                                 <i class="bi bi-box-arrow-right"></i> 退出登录
                             </a></li>
                         </ul>
@@ -77,51 +77,51 @@
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>仪表盘</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('main.index') }}">
                     <i class="bi bi-speedometer2 me-2"></i> 首页
                 </a>
                 
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>订单管理</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'orders' or request.endpoint == 'order_detail' %}active{% endif %}" href="{{ url_for('orders') }}">
+                <a class="nav-link {% if request.endpoint == 'orders' or request.endpoint == 'order_detail' %}active{% endif %}" href="{{ url_for('main.orders') }}">
                     <i class="bi bi-receipt me-2"></i> 订单列表
                 </a>
-                <a class="nav-link {% if request.endpoint == 'add_order' %}active{% endif %}" href="{{ url_for('add_order') }}">
+                <a class="nav-link {% if request.endpoint == 'add_order' %}active{% endif %}" href="{{ url_for('main.add_order') }}">
                     <i class="bi bi-plus-circle me-2"></i> 新建订单
                 </a>
                 
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>花材与产品</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'materials' %}active{% endif %}" href="{{ url_for('materials') }}">
+                <a class="nav-link {% if request.endpoint == 'materials' %}active{% endif %}" href="{{ url_for('main.materials') }}">
                     <i class="bi bi-flower2 me-2"></i> 花材管理
                 </a>
-                <a class="nav-link {% if request.endpoint == 'products' %}active{% endif %}" href="{{ url_for('products') }}">
+                <a class="nav-link {% if request.endpoint == 'products' %}active{% endif %}" href="{{ url_for('main.products') }}">
                     <i class="bi bi-box-seam me-2"></i> 产品管理
                 </a>
                 
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>配送管理</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'deliveries' %}active{% endif %}" href="{{ url_for('deliveries') }}">
+                <a class="nav-link {% if request.endpoint == 'deliveries' %}active{% endif %}" href="{{ url_for('main.deliveries') }}">
                     <i class="bi bi-truck me-2"></i> 配送列表
                 </a>
                 
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>售后管理</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'after_sales' %}active{% endif %}" href="{{ url_for('after_sales') }}">
+                <a class="nav-link {% if request.endpoint == 'after_sales' %}active{% endif %}" href="{{ url_for('main.after_sales') }}">
                     <i class="bi bi-exclamation-triangle me-2"></i> 售后列表
                 </a>
-                <a class="nav-link {% if request.endpoint == 'add_after_sales' %}active{% endif %}" href="{{ url_for('add_after_sales') }}">
+                <a class="nav-link {% if request.endpoint == 'add_after_sales' %}active{% endif %}" href="{{ url_for('main.add_after_sales') }}">
                     <i class="bi bi-plus-circle me-2"></i> 新建售后
                 </a>
                 
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>数据统计</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'sales_statistics' %}active{% endif %}" href="{{ url_for('sales_statistics') }}">
+                <a class="nav-link {% if request.endpoint == 'sales_statistics' %}active{% endif %}" href="{{ url_for('main.sales_statistics') }}">
                     <i class="bi bi-graph-up me-2"></i> 销售统计
                 </a>
                 
@@ -129,10 +129,10 @@
                 <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
                     <span>系统管理</span>
                 </h6>
-                <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}">
+                <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('main.users') }}">
                     <i class="bi bi-people me-2"></i> 用户管理
                 </a>
-                <a class="nav-link {% if request.endpoint == 'customers' %}active{% endif %}" href="{{ url_for('customers') }}">
+                <a class="nav-link {% if request.endpoint == 'customers' %}active{% endif %}" href="{{ url_for('main.customers') }}">
                     <i class="bi bi-person-lines-fill me-2"></i> 客户管理
                 </a>
                 {% endif %}

@@ -5,7 +5,7 @@
 {% block page_title %}{% if after_sale %}编辑售后{% else %}新建售后申请{% endif %}{% endblock %}
 
 {% block page_actions %}
-<a href="{{ url_for('after_sales') }}" class="btn btn-sm btn-outline-secondary">
+<a href="{{ url_for('main.after_sales') }}" class="btn btn-sm btn-outline-secondary">
     <i class="bi bi-arrow-left"></i> 返回列表
 </a>
 {% endblock %}
@@ -74,7 +74,7 @@
                     </div>
                     
                     <div class="d-flex justify-content-end">
-                        <a href="{{ url_for('after_sales') }}" class="btn btn-secondary me-2">
+                        <a href="{{ url_for('main.after_sales') }}" class="btn btn-secondary me-2">
                             <i class="bi bi-x"></i> 取消
                         </a>
                         <button type="submit" class="btn btn-primary">

@@ -6,7 +6,7 @@
 
 {% block page_actions %}
 <div class="btn-toolbar mb-2 mb-md-0">
-    <a href="{{ url_for('add_order') }}" class="btn btn-sm btn-primary me-2">
+    <a href="{{ url_for('main.add_order') }}" class="btn btn-sm btn-primary me-2">
         <i class="bi bi-plus-circle"></i> 新建订单
     </a>
     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()">
@@ -127,7 +127,7 @@
                                     <span class="badge {{ status.class }}">{{ status.text }}</span>
                                 </td>
                                 <td>
-                                    <a href="{{ url_for('order_detail', id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <a href="{{ url_for('main.order_detail', id=order.id) }}" class="btn btn-sm btn-outline-primary">
                                         查看
                                     </a>
                                 </td>
@@ -170,7 +170,7 @@
                             {% for order in recent_orders %}
                             <tr>
                                 <td>
-                                    <a href="{{ url_for('order_detail', id=order.id) }}">
+                                    <a href="{{ url_for('main.order_detail', id=order.id) }}">
                                         {{ order.order_number }}
                                     </a>
                                 </td>
@@ -216,7 +216,7 @@
     <div class="card-body">
         <div class="row text-center">
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('add_order') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.add_order') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-plus-circle text-primary" style="font-size: 2.5rem;"></i>
@@ -226,7 +226,7 @@
                 </a>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('orders', status='pending') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.orders', status='pending') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-inbox text-warning" style="font-size: 2.5rem;"></i>
@@ -236,7 +236,7 @@
                 </a>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('materials') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.materials') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-flower2 text-success" style="font-size: 2.5rem;"></i>
@@ -246,7 +246,7 @@
                 </a>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('products') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.products') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-box-seam text-info" style="font-size: 2.5rem;"></i>
@@ -256,7 +256,7 @@
                 </a>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('sales_statistics') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.sales_statistics') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-graph-up text-primary" style="font-size: 2.5rem;"></i>
@@ -266,7 +266,7 @@
                 </a>
             </div>
             <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
-                <a href="{{ url_for('after_sales') }}" class="text-decoration-none">
+                <a href="{{ url_for('main.after_sales') }}" class="text-decoration-none">
                     <div class="card h-100 border-0 bg-light">
                         <div class="card-body">
                             <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2.5rem;"></i>

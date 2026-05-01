@@ -5,7 +5,7 @@
 {% block page_title %}售后管理{% endblock %}
 
 {% block page_actions %}
-<a href="{{ url_for('add_after_sales') }}" class="btn btn-sm btn-primary">
+<a href="{{ url_for('main.add_after_sales') }}" class="btn btn-sm btn-primary">
     <i class="bi bi-plus-circle"></i> 新建售后
 </a>
 {% endblock %}
@@ -16,7 +16,7 @@
     <div class="card-body">
         <div class="btn-group" role="group">
             {% for value, label in status_options %}
-            <a href="{{ url_for('after_sales', status=value) }}" 
+            <a href="{{ url_for('main.after_sales', status=value) }}" 
                class="btn btn-sm {% if status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
                 {{ label }}
             </a>
@@ -48,7 +48,7 @@
                     {% for after_sale in after_sales_list %}
                     <tr>
                         <td>
-                            <a href="{{ url_for('order_detail', id=after_sale.order.id) }}" class="text-decoration-none">
+                            <a href="{{ url_for('main.order_detail', id=after_sale.order.id) }}" class="text-decoration-none">
                                 <strong>{{ after_sale.order.order_number }}</strong>
                             </a>
                         </td>
@@ -115,7 +115,7 @@
                                         </div>
                                     </div>
                                     
-                                    <form action="{{ url_for('handle_after_sales', id=after_sale.id) }}" method="POST">
+                                    <form action="{{ url_for('main.handle_after_sales', id=after_sale.id) }}" method="POST">
                                         {% if after_sale.status == 'pending' %}
                                         <div class="mb-3">
                                             <button type="submit" name="action" value="investigate" class="btn btn-warning">
