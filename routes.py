@@ -1,10 +1,12 @@
-from flask import render_template, redirect, url_for, flash, request, jsonify
+from flask import Blueprint, render_template, redirect, url_for, flash, request
 from flask_login import login_user, login_required, logout_user, current_user
 from datetime import datetime, timedelta
-from app import app, db
+from extensions import db
 from models import *
 import random
 import string
+
+main = Blueprint('main', __name__)
 
 def generate_order_number():
     """生成订单号: FL + 日期(8位) + 随机数(4位)"""
@@ -12,40 +14,32 @@ def generate_order_number():
     random_part = ''.join(random.choices(string.digits, k=4))
     return f'FL{date_part}{random_part}'
 
-@app.route('/')
-@app.route('/index')
+@main.route('/')
+@main.route('/index')
 @login_required
 def index():
     """仪表盘 - 显示系统概览"""
-    # 统计数据
     today = datetime.utcnow().date()
-    tomorrow = today + timedelta(days=1)
     
-    # 今日订单数
     today_orders = Order.query.filter(
         db.func.date(Order.order_date) == today
     ).count()
     
-    # 待处理订单
     pending_orders = Order.query.filter(
         Order.status.in_(['pending', 'confirmed', 'production', 'ready', 'delivering'])
     ).count()
     
-    # 今日销售额
     today_sales = db.session.query(db.func.sum(Order.total_amount)).filter(
         db.func.date(Order.order_date) == today,
         Order.status.notin_(['cancelled'])
     ).scalar() or 0
     
-    # 最近订单
     recent_orders = Order.query.order_by(Order.order_date.desc()).limit(10).all()
     
-    # 待配送订单
     pending_delivery = Order.query.filter(
         Order.status.in_(['ready', 'delivering'])
     ).all()
     
-    # 待处理售后
     pending_after_sales = AfterSales.query.filter(
         AfterSales.status.in_(['pending', 'investigating'])
     ).count()
@@ -58,11 +52,11 @@ def index():
                           pending_delivery=pending_delivery,
                           pending_after_sales=pending_after_sales)
 
-@app.route('/login', methods=['GET', 'POST'])
+@main.route('/login', methods=['GET', 'POST'])
 def login():
     """登录页面"""
     if current_user.is_authenticated:
-        return redirect(url_for('index'))
+        return redirect(url_for('main.index'))
     
     if request.method == 'POST':
         username = request.form.get('username')
@@ -74,29 +68,29 @@ def login():
             login_user(user)
             flash('登录成功！', 'success')
             next_page = request.args.get('next')
-            return redirect(next_page or url_for('index'))
+            return redirect(next_page or url_for('main.index'))
         else:
             flash('用户名或密码错误！', 'danger')
     
     return render_template('login.html')
 
-@app.route('/logout')
+@main.route('/logout')
 @login_required
 def logout():
     """登出"""
     logout_user()
     flash('已成功登出！', 'info')
-    return redirect(url_for('login'))
+    return redirect(url_for('main.login'))
 
 # ==================== 花材管理 ====================
-@app.route('/materials')
+@main.route('/materials')
 @login_required
 def materials():
     """花材列表"""
     materials = FlowerMaterial.query.order_by(FlowerMaterial.updated_at.desc()).all()
     return render_template('materials/list.html', materials=materials)
 
-@app.route('/materials/add', methods=['GET', 'POST'])
+@main.route('/materials/add', methods=['GET', 'POST'])
 @login_required
 def add_material():
     """添加花材"""
@@ -116,13 +110,13 @@ def add_material():
         db.session.add(material)
         db.session.commit()
         flash('花材添加成功！', 'success')
-        return redirect(url_for('materials'))
+        return redirect(url_for('main.materials'))
     
     categories = ['玫瑰', '百合', '康乃馨', '向日葵', '郁金香', '洋桔梗', '满天星', '其他']
     units = ['枝', '束', '朵', '盒', '扎']
     return render_template('materials/form.html', categories=categories, units=units, material=None)
 
-@app.route('/materials/<int:id>/edit', methods=['GET', 'POST'])
+@main.route('/materials/<int:id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit_material(id):
     """编辑花材"""
@@ -142,13 +136,13 @@ def edit_material(id):
         
         db.session.commit()
         flash('花材信息更新成功！', 'success')
-        return redirect(url_for('materials'))
+        return redirect(url_for('main.materials'))
     
     categories = ['玫瑰', '百合', '康乃馨', '向日葵', '郁金香', '洋桔梗', '满天星', '其他']
     units = ['枝', '束', '朵', '盒', '扎']
     return render_template('materials/form.html', categories=categories, units=units, material=material)
 
-@app.route('/materials/<int:id>/delete', methods=['POST'])
+@main.route('/materials/<int:id>/delete', methods=['POST'])
 @login_required
 def delete_material(id):
     """删除花材"""
@@ -156,17 +150,17 @@ def delete_material(id):
     db.session.delete(material)
     db.session.commit()
     flash('花材删除成功！', 'success')
-    return redirect(url_for('materials'))
+    return redirect(url_for('main.materials'))
 
 # ==================== 产品管理 ====================
-@app.route('/products')
+@main.route('/products')
 @login_required
 def products():
     """产品列表"""
     products = Product.query.order_by(Product.updated_at.desc()).all()
     return render_template('products/list.html', products=products)
 
-@app.route('/products/add', methods=['GET', 'POST'])
+@main.route('/products/add', methods=['GET', 'POST'])
 @login_required
 def add_product():
     """添加产品"""
@@ -181,7 +175,6 @@ def add_product():
         db.session.add(product)
         db.session.commit()
         
-        # 处理花材关联
         material_ids = request.form.getlist('material_ids[]')
         quantities = request.form.getlist('quantities[]')
         
@@ -196,13 +189,13 @@ def add_product():
         
         db.session.commit()
         flash('产品添加成功！', 'success')
-        return redirect(url_for('products'))
+        return redirect(url_for('main.products'))
     
     categories = ['生日花束', '情人节花束', '母亲节花束', '教师节花束', '婚礼花束', '商务用花', '慰问花束', '其他']
     materials = FlowerMaterial.query.all()
     return render_template('products/form.html', categories=categories, materials=materials, product=None)
 
-@app.route('/products/<int:id>/edit', methods=['GET', 'POST'])
+@main.route('/products/<int:id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit_product(id):
     """编辑产品"""
@@ -215,10 +208,8 @@ def edit_product(id):
         product.price = float(request.form.get('price'))
         product.is_active = request.form.get('is_active') == 'on'
         
-        # 删除原有关联
         ProductMaterial.query.filter_by(product_id=product.id).delete()
         
-        # 添加新关联
         material_ids = request.form.getlist('material_ids[]')
         quantities = request.form.getlist('quantities[]')
         
@@ -233,13 +224,13 @@ def edit_product(id):
         
         db.session.commit()
         flash('产品信息更新成功！', 'success')
-        return redirect(url_for('products'))
+        return redirect(url_for('main.products'))
     
     categories = ['生日花束', '情人节花束', '母亲节花束', '教师节花束', '婚礼花束', '商务用花', '慰问花束', '其他']
     materials = FlowerMaterial.query.all()
     return render_template('products/form.html', categories=categories, materials=materials, product=product)
 
-@app.route('/products/<int:id>/delete', methods=['POST'])
+@main.route('/products/<int:id>/delete', methods=['POST'])
 @login_required
 def delete_product(id):
     """删除产品"""
@@ -247,10 +238,10 @@ def delete_product(id):
     db.session.delete(product)
     db.session.commit()
     flash('产品删除成功！', 'success')
-    return redirect(url_for('products'))
+    return redirect(url_for('main.products'))
 
 # ==================== 订单管理 ====================
-@app.route('/orders')
+@main.route('/orders')
 @login_required
 def orders():
     """订单列表"""
@@ -276,12 +267,11 @@ def orders():
     
     return render_template('orders/list.html', orders=orders, status=status, status_options=status_options)
 
-@app.route('/orders/add', methods=['GET', 'POST'])
+@main.route('/orders/add', methods=['GET', 'POST'])
 @login_required
 def add_order():
     """添加订单（在线接单）"""
     if request.method == 'POST':
-        # 检查客户是否存在，不存在则创建
         customer = Customer.query.filter_by(phone=request.form.get('customer_phone')).first()
         if not customer:
             customer = Customer(
@@ -293,7 +283,6 @@ def add_order():
             db.session.add(customer)
             db.session.commit()
         
-        # 创建订单
         order = Order(
             order_number=generate_order_number(),
             customer_id=customer.id,
@@ -312,7 +301,6 @@ def add_order():
         db.session.add(order)
         db.session.commit()
         
-        # 处理订单项
         product_ids = request.form.getlist('product_ids[]')
         quantities = request.form.getlist('quantities[]')
         unit_prices = request.form.getlist('unit_prices[]')
@@ -330,20 +318,20 @@ def add_order():
         
         db.session.commit()
         flash(f'订单 {order.order_number} 创建成功！', 'success')
-        return redirect(url_for('orders'))
+        return redirect(url_for('main.orders'))
     
     products = Product.query.filter_by(is_active=True).all()
     payment_methods = ['cash', 'wechat', 'alipay', 'card']
     return render_template('orders/form.html', products=products, payment_methods=payment_methods, order=None)
 
-@app.route('/orders/<int:id>')
+@main.route('/orders/<int:id>')
 @login_required
 def order_detail(id):
     """订单详情"""
     order = Order.query.get_or_404(id)
     return render_template('orders/detail.html', order=order)
 
-@app.route('/orders/<int:id>/confirm', methods=['POST'])
+@main.route('/orders/<int:id>/confirm', methods=['POST'])
 @login_required
 def confirm_order(id):
     """确认接单"""
@@ -354,9 +342,9 @@ def confirm_order(id):
         flash('订单已确认！', 'success')
     else:
         flash('订单状态不正确，无法确认！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
-@app.route('/orders/<int:id>/start_production', methods=['POST'])
+@main.route('/orders/<int:id>/start_production', methods=['POST'])
 @login_required
 def start_production(id):
     """开始制作"""
@@ -364,7 +352,6 @@ def start_production(id):
     if order.status == 'confirmed':
         order.status = 'production'
         
-        # 创建制作记录
         production = Production(
             order_id=order.id,
             staff_id=current_user.id,
@@ -375,9 +362,9 @@ def start_production(id):
         flash('已开始花束制作！', 'success')
     else:
         flash('订单状态不正确，无法开始制作！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
-@app.route('/orders/<int:id>/complete_production', methods=['POST'])
+@main.route('/orders/<int:id>/complete_production', methods=['POST'])
 @login_required
 def complete_production(id):
     """完成制作"""
@@ -385,7 +372,6 @@ def complete_production(id):
     if order.status == 'production':
         order.status = 'ready'
         
-        # 更新制作记录
         production = Production.query.filter_by(
             order_id=order.id,
             status='in_progress'
@@ -398,9 +384,9 @@ def complete_production(id):
         flash('花束制作完成，等待配送！', 'success')
     else:
         flash('订单状态不正确，无法完成制作！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
-@app.route('/orders/<int:id>/assign_delivery', methods=['POST'])
+@main.route('/orders/<int:id>/assign_delivery', methods=['POST'])
 @login_required
 def assign_delivery(id):
     """分配配送员"""
@@ -413,7 +399,6 @@ def assign_delivery(id):
             order.delivery_person_id = delivery_person_id
             order.status = 'delivering'
             
-            # 创建配送记录
             delivery = Delivery(
                 order_id=order.id,
                 delivery_person_id=delivery_person_id,
@@ -426,9 +411,9 @@ def assign_delivery(id):
             flash('配送员不存在！', 'danger')
     else:
         flash('订单状态不正确，无法分配配送！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
-@app.route('/orders/<int:id>/confirm_delivery', methods=['POST'])
+@main.route('/orders/<int:id>/confirm_delivery', methods=['POST'])
 @login_required
 def confirm_delivery(id):
     """确认签收"""
@@ -438,7 +423,6 @@ def confirm_delivery(id):
     if order.status == 'delivering':
         order.status = 'delivered'
         
-        # 更新配送记录
         delivery = Delivery.query.filter_by(
             order_id=order.id,
             status='dispatched'
@@ -448,7 +432,6 @@ def confirm_delivery(id):
             delivery.actual_delivery_time = datetime.utcnow()
             delivery.signature = signature or order.recipient_name
         
-        # 创建销售记录
         sales_record = SalesRecord(
             order_id=order.id,
             total_amount=order.total_amount,
@@ -460,9 +443,9 @@ def confirm_delivery(id):
         flash('订单已签收！', 'success')
     else:
         flash('订单状态不正确，无法签收！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
-@app.route('/orders/<int:id>/cancel', methods=['POST'])
+@main.route('/orders/<int:id>/cancel', methods=['POST'])
 @login_required
 def cancel_order(id):
     """取消订单"""
@@ -476,10 +459,10 @@ def cancel_order(id):
         flash('订单已取消！', 'success')
     else:
         flash('该订单无法取消！', 'danger')
-    return redirect(url_for('order_detail', id=id))
+    return redirect(url_for('main.order_detail', id=id))
 
 # ==================== 配送管理 ====================
-@app.route('/deliveries')
+@main.route('/deliveries')
 @login_required
 def deliveries():
     """配送列表"""
@@ -502,7 +485,7 @@ def deliveries():
     return render_template('deliveries/list.html', deliveries=deliveries, status=status, status_options=status_options)
 
 # ==================== 售后管理 ====================
-@app.route('/after_sales')
+@main.route('/after_sales')
 @login_required
 def after_sales():
     """售后列表"""
@@ -524,7 +507,7 @@ def after_sales():
     
     return render_template('after_sales/list.html', after_sales_list=after_sales_list, status=status, status_options=status_options)
 
-@app.route('/after_sales/add', methods=['GET', 'POST'])
+@main.route('/after_sales/add', methods=['GET', 'POST'])
 @login_required
 def add_after_sales():
     """添加售后申请"""
@@ -541,12 +524,11 @@ def add_after_sales():
             )
             db.session.add(after_sale)
             
-            # 更新订单状态
             order.status = 'after_sales'
             
             db.session.commit()
             flash('售后申请已提交！', 'success')
-            return redirect(url_for('after_sales'))
+            return redirect(url_for('main.after_sales'))
         else:
             flash('订单不存在！', 'danger')
     
@@ -563,7 +545,7 @@ def add_after_sales():
     
     return render_template('after_sales/form.html', orders=orders, complaint_types=complaint_types, after_sale=None)
 
-@app.route('/after_sales/<int:id>/handle', methods=['POST'])
+@main.route('/after_sales/<int:id>/handle', methods=['POST'])
 @login_required
 def handle_after_sales(id):
     """处理售后"""
@@ -580,7 +562,6 @@ def handle_after_sales(id):
         after_sale.handled_by = current_user.id
         after_sale.handled_at = datetime.utcnow()
         
-        # 更新订单状态
         order = after_sale.order
         if order:
             order.status = 'delivered'
@@ -592,7 +573,6 @@ def handle_after_sales(id):
         after_sale.handled_by = current_user.id
         after_sale.handled_at = datetime.utcnow()
         
-        # 更新订单状态
         order = after_sale.order
         if order:
             order.status = 'delivered'
@@ -600,14 +580,13 @@ def handle_after_sales(id):
         flash('售后已拒绝！', 'warning')
     
     db.session.commit()
-    return redirect(url_for('after_sales'))
+    return redirect(url_for('main.after_sales'))
 
 # ==================== 销售统计 ====================
-@app.route('/sales_statistics')
+@main.route('/sales_statistics')
 @login_required
 def sales_statistics():
     """销售统计"""
-    # 日期范围
     today = datetime.utcnow().date()
     start_date = request.args.get('start_date', (today - timedelta(days=30)).strftime('%Y-%m-%d'))
     end_date = request.args.get('end_date', today.strftime('%Y-%m-%d'))
@@ -615,24 +594,20 @@ def sales_statistics():
     start_dt = datetime.strptime(start_date, '%Y-%m-%d')
     end_dt = datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1)
     
-    # 销售总额
     total_sales = db.session.query(db.func.sum(Order.total_amount)).filter(
         Order.order_date >= start_dt,
         Order.order_date < end_dt,
         Order.status.notin_(['cancelled'])
     ).scalar() or 0
     
-    # 订单总数
     total_orders = Order.query.filter(
         Order.order_date >= start_dt,
         Order.order_date < end_dt,
         Order.status.notin_(['cancelled'])
     ).count()
     
-    # 平均订单金额
     avg_order_amount = total_sales / total_orders if total_orders > 0 else 0
     
-    # 按类别统计
     category_stats = db.session.query(
         Product.category,
         db.func.count(OrderItem.id).label('count'),
@@ -645,7 +620,6 @@ def sales_statistics():
         Order.status.notin_(['cancelled'])
     ).group_by(Product.category).all()
     
-    # 按日期统计
     daily_stats = db.session.query(
         db.func.date(Order.order_date).label('date'),
         db.func.count(Order.id).label('count'),
@@ -657,7 +631,6 @@ def sales_statistics():
     ).group_by(db.func.date(Order.order_date)
     ).order_by('date').all()
     
-    # 热门产品
     popular_products = db.session.query(
         Product.name,
         Product.category,
@@ -684,14 +657,14 @@ def sales_statistics():
                           popular_products=popular_products)
 
 # ==================== 用户管理 ====================
-@app.route('/users')
+@main.route('/users')
 @login_required
 def users():
     """用户列表"""
     users = User.query.order_by(User.created_at.desc()).all()
     return render_template('users/list.html', users=users)
 
-@app.route('/users/add', methods=['GET', 'POST'])
+@main.route('/users/add', methods=['GET', 'POST'])
 @login_required
 def add_user():
     """添加用户"""
@@ -701,11 +674,11 @@ def add_user():
         
         if User.query.filter_by(username=username).first():
             flash('用户名已存在！', 'danger')
-            return redirect(url_for('add_user'))
+            return redirect(url_for('main.add_user'))
         
         if User.query.filter_by(email=email).first():
             flash('邮箱已存在！', 'danger')
-            return redirect(url_for('add_user'))
+            return redirect(url_for('main.add_user'))
         
         user = User(
             username=username,
@@ -717,12 +690,12 @@ def add_user():
         db.session.add(user)
         db.session.commit()
         flash('用户添加成功！', 'success')
-        return redirect(url_for('users'))
+        return redirect(url_for('main.users'))
     
     roles = ['admin', 'staff', 'delivery']
     return render_template('users/form.html', roles=roles, user=None)
 
-@app.route('/users/<int:id>/edit', methods=['GET', 'POST'])
+@main.route('/users/<int:id>/edit', methods=['GET', 'POST'])
 @login_required
 def edit_user(id):
     """编辑用户"""
@@ -738,13 +711,13 @@ def edit_user(id):
         
         db.session.commit()
         flash('用户信息更新成功！', 'success')
-        return redirect(url_for('users'))
+        return redirect(url_for('main.users'))
     
     roles = ['admin', 'staff', 'delivery']
     return render_template('users/form.html', roles=roles, user=user)
 
 # ==================== 客户管理 ====================
-@app.route('/customers')
+@main.route('/customers')
 @login_required
 def customers():
     """客户列表"""

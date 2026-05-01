@@ -1,28 +1,32 @@
-from flask import Flask, render_template, redirect, url_for, flash, request
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from flask import Flask
+from extensions import db, login_manager
+from models import User
 from datetime import datetime
 
-app = Flask(__name__)
-app.config['SECRET_KEY'] = 'flower_shop_secret_key_2024'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///flower_shop.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+def create_app():
+    app = Flask(__name__)
+    app.config['SECRET_KEY'] = 'flower_shop_secret_key_2024'
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///flower_shop.db'
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    
+    db.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = 'main.login'
+    
+    @login_manager.user_loader
+    def load_user(user_id):
+        return User.query.get(int(user_id))
+    
+    from routes import main
+    app.register_blueprint(main)
+    
+    return app
 
-db = SQLAlchemy(app)
-login_manager = LoginManager(app)
-login_manager.login_view = 'login'
-
-from models import *
-from routes import *
-
-@login_manager.user_loader
-def load_user(user_id):
-    return User.query.get(int(user_id))
+app = create_app()
 
 if __name__ == '__main__':
     with app.app_context():
         db.create_all()
-        # 创建默认管理员账户
         if not User.query.filter_by(username='admin').first():
             admin = User(
                 username='admin',
