@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}售后管理 - 花店订单配送系统{% endblock %}
+
+{% block page_title %}售后管理{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('main.add_after_sales') }}" class="btn btn-sm btn-primary">
+    <i class="bi bi-plus-circle"></i> 新建售后
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- 状态筛选 -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="btn-group" role="group">
+            {% for value, label in status_options %}
+            <a href="{{ url_for('main.after_sales', status=value) }}" 
+               class="btn btn-sm {% if status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 售后列表 -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        {% if after_sales_list %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>客户</th>
+                        <th>投诉类型</th>
+                        <th>问题描述</th>
+                        <th>状态</th>
+                        <th>退款金额</th>
+                        <th>处理人</th>
+                        <th>申请时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for after_sale in after_sales_list %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('main.order_detail', id=after_sale.order.id) }}" class="text-decoration-none">
+                                <strong>{{ after_sale.order.order_number }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ after_sale.customer.name }}</td>
+                        <td>
+                            {% set type_map = {
+                                'quality': {'text': '质量问题', 'class': 'bg-danger'},
+                                'delivery': {'text': '配送问题', 'class': 'bg-warning'},
+                                'wrong_item': {'text': '送错商品', 'class': 'bg-info'},
+                                'other': {'text': '其他', 'class': 'bg-secondary'}
+                            } %}
+                            {% set type_info = type_map.get(after_sale.complaint_type, {'text': after_sale.complaint_type, 'class': 'bg-secondary'}) %}
+                            <span class="badge {{ type_info.class }}">{{ type_info.text }}</span>
+                        </td>
+                        <td class="text-truncate" style="max-width: 200px;" title="{{ after_sale.description }}">
+                            {{ after_sale.description }}
+                        </td>
+                        <td>
+                            {% set status_map = {
+                                'pending': {'text': '待处理', 'class': 'bg-secondary'},
+                                'investigating': {'text': '调查中', 'class': 'bg-warning'},
+                                'resolved': {'text': '已解决', 'class': 'bg-success'},
+                                'rejected': {'text': '已拒绝', 'class': 'bg-danger'}
+                            } %}
+                            {% set status_info = status_map.get(after_sale.status, {'text': after_sale.status, 'class': 'bg-secondary'}) %}
+                            <span class="badge {{ status_info.class }}">{{ status_info.text }}</span>
+                        </td>
+                        <td>
+                            {% if after_sale.refund_amount > 0 %}
+                            <span class="text-danger">¥{{ "%.2f"|format(after_sale.refund_amount) }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td>{{ after_sale.handler.username if after_sale.handler else '-' }}</td>
+                        <td>{{ after_sale.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            {% if after_sale.status in ['pending', 'investigating'] %}
+                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                    data-bs-toggle="modal" data-bs-target="#handleModal{{ after_sale.id }}">
+                                <i class="bi bi-wrench"></i> 处理
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    
+                    <!-- 处理模态框 -->
+                    {% if after_sale.status in ['pending', 'investigating'] %}
+                    <div class="modal fade" id="handleModal{{ after_sale.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">处理售后申请</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="card mb-3">
+                                        <div class="card-body">
+                                            <h6 class="card-title">售后信息</h6>
+                                            <p class="mb-1"><strong>订单号：</strong>{{ after_sale.order.order_number }}</p>
+                                            <p class="mb-1"><strong>客户：</strong>{{ after_sale.customer.name }}</p>
+                                            <p class="mb-1"><strong>投诉类型：</strong>{{ after_sale.complaint_type }}</p>
+                                            <p class="mb-0"><strong>问题描述：</strong>{{ after_sale.description }}</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <form action="{{ url_for('main.handle_after_sales', id=after_sale.id) }}" method="POST">
+                                        {% if after_sale.status == 'pending' %}
+                                        <div class="mb-3">
+                                            <button type="submit" name="action" value="investigate" class="btn btn-warning">
+                                                <i class="bi bi-search"></i> 开始调查
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                        
+                                        {% if after_sale.status == 'investigating' %}
+                                        <div class="mb-3">
+                                            <label for="resolution" class="form-label">处理方案</label>
+                                            <textarea class="form-control" id="resolution" name="resolution" rows="3" required></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="refund_amount" class="form-label">退款金额 (元)</label>
+                                            <input type="number" class="form-control" id="refund_amount" name="refund_amount" 
+                                                   value="0" min="0" step="0.01">
+                                        </div>
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" name="action" value="resolve" class="btn btn-success">
+                                                <i class="bi bi-check-circle"></i> 确认解决
+                                            </button>
+                                            <button type="submit" name="action" value="reject" class="btn btn-danger">
+                                                <i class="bi bi-x-circle"></i> 拒绝申请
+                                            </button>
+                                        </div>
+                                        {% endif %}
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-exclamation-triangle" style="font-size: 4rem;"></i>
+            <h5 class="mt-3">暂无售后记录</h5>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

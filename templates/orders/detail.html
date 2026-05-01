@@ -1,0 +1,394 @@
+{% extends "base.html" %}
+
+{% block title %}订单详情 - {{ order.order_number }} - 花店订单配送系统{% endblock %}
+
+{% block page_title %}订单详情{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('main.orders') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回列表
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- 订单状态和操作 -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="mb-1">
+                    订单号：<span class="text-primary">{{ order.order_number }}</span>
+                    {% set status_map = {
+                        'pending': {'text': '待接单', 'class': 'bg-secondary'},
+                        'confirmed': {'text': '已接单', 'class': 'bg-primary'},
+                        'production': {'text': '制作中', 'class': 'bg-info'},
+                        'ready': {'text': '待配送', 'class': 'bg-warning'},
+                        'delivering': {'text': '配送中', 'class': 'bg-warning'},
+                        'delivered': {'text': '已签收', 'class': 'bg-success'},
+                        'cancelled': {'text': '已取消', 'class': 'bg-danger'},
+                        'after_sales': {'text': '售后中', 'class': 'bg-danger'}
+                    } %}
+                    {% set status_info = status_map.get(order.status, {'text': order.status, 'class': 'bg-secondary'}) %}
+                    <span class="badge {{ status_info.class }} ms-2">{{ status_info.text }}</span>
+                </h5>
+                <p class="text-muted mb-0">
+                    下单时间：{{ order.order_date.strftime('%Y-%m-%d %H:%M:%S') if order.order_date else '-' }}
+                </p>
+            </div>
+            <div class="col-md-6 text-end">
+                <!-- 操作按钮 -->
+                {% if order.status == 'pending' %}
+                <form action="{{ url_for('main.confirm_order', id=order.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> 确认接单
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if order.status == 'confirmed' %}
+                <form action="{{ url_for('main.start_production', id=order.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-info">
+                        <i class="bi bi-tools"></i> 开始制作
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if order.status == 'production' %}
+                <form action="{{ url_for('main.complete_production', id=order.id) }}" method="POST" class="d-inline">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-box"></i> 完成制作
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if order.status == 'ready' or order.status == 'delivering' %}
+                <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#assignModal">
+                    <i class="bi bi-truck"></i> 分配配送
+                </button>
+                {% endif %}
+                
+                {% if order.status == 'delivering' %}
+                <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#confirmModal">
+                    <i class="bi bi-check-square"></i> 确认签收
+                </button>
+                {% endif %}
+                
+                {% if order.status not in ['delivered', 'cancelled'] %}
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
+                    <i class="bi bi-x-circle"></i> 取消订单
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 左侧信息 -->
+    <div class="col-lg-8">
+        <!-- 订单项 -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-box-seam"></i> 订购商品
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>产品名称</th>
+                                <th>单价</th>
+                                <th>数量</th>
+                                <th>小计</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.order_items %}
+                            <tr>
+                                <td>{{ item.product.name }}</td>
+                                <td>¥{{ "%.2f"|format(item.unit_price) }}</td>
+                                <td>{{ item.quantity }}</td>
+                                <td>¥{{ "%.2f"|format(item.subtotal) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="3" class="text-end"><strong>商品总价：</strong></td>
+                                <td><strong>¥{{ "%.2f"|format(order.total_amount + order.discount_amount) }}</strong></td>
+                            </tr>
+                            {% if order.discount_amount > 0 %}
+                            <tr class="table-light">
+                                <td colspan="3" class="text-end"><strong>优惠金额：</strong></td>
+                                <td class="text-danger"><strong>-¥{{ "%.2f"|format(order.discount_amount) }}</strong></td>
+                            </tr>
+                            {% endif %}
+                            <tr class="table-primary">
+                                <td colspan="3" class="text-end"><strong>应付金额：</strong></td>
+                                <td><strong class="h5">¥{{ "%.2f"|format(order.total_amount) }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 操作记录 -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-clock-history"></i> 操作记录
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if order.productions or order.deliveries %}
+                <div class="timeline">
+                    {% for production in order.productions %}
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-info">制作记录</span>
+                            <small class="text-muted">
+                                {{ production.start_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% if production.end_time %}
+                                - {{ production.end_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% endif %}
+                            </small>
+                        </div>
+                        <p class="mb-1 mt-1">
+                            <strong>制作人员：</strong>{{ production.staff.username }}
+                        </p>
+                        <p class="mb-0">
+                            <strong>状态：</strong>
+                            {% if production.status == 'in_progress' %}
+                            <span class="badge bg-warning">进行中</span>
+                            {% elif production.status == 'completed' %}
+                            <span class="badge bg-success">已完成</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ production.status }}</span>
+                            {% endif %}
+                        </p>
+                        {% if production.notes %}
+                        <p class="mb-0 text-muted"><small>备注：{{ production.notes }}</small></p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    
+                    {% for delivery in order.deliveries %}
+                    <div class="mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-warning">配送记录</span>
+                            <small class="text-muted">
+                                {{ delivery.dispatch_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% if delivery.actual_delivery_time %}
+                                - {{ delivery.actual_delivery_time.strftime('%Y-%m-%d %H:%M') }}
+                                {% endif %}
+                            </small>
+                        </div>
+                        <p class="mb-1 mt-1">
+                            <strong>配送员：</strong>{{ delivery.delivery_person.username }}
+                        </p>
+                        <p class="mb-0">
+                            <strong>状态：</strong>
+                            {% set delivery_status_map = {
+                                'dispatched': {'text': '已派单', 'class': 'bg-info'},
+                                'en_route': {'text': '配送中', 'class': 'bg-warning'},
+                                'delivered': {'text': '已送达', 'class': 'bg-success'},
+                                'failed': {'text': '配送失败', 'class': 'bg-danger'}
+                            } %}
+                            {% set ds = delivery_status_map.get(delivery.status, {'text': delivery.status, 'class': 'bg-secondary'}) %}
+                            <span class="badge {{ ds.class }}">{{ ds.text }}</span>
+                        </p>
+                        {% if delivery.signature %}
+                        <p class="mb-0"><strong>签收人：</strong>{{ delivery.signature }}</p>
+                        {% endif %}
+                        {% if delivery.delivery_notes %}
+                        <p class="mb-0 text-muted"><small>配送备注：{{ delivery.delivery_notes }}</small></p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-3">
+                    暂无操作记录
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 右侧信息 -->
+    <div class="col-lg-4">
+        <!-- 客户信息 -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-person"></i> 客户信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>客户姓名：</strong>{{ order.customer.name }}</p>
+                <p class="mb-2"><strong>联系电话：</strong>{{ order.customer.phone }}</p>
+                <p class="mb-2"><strong>客户地址：</strong>{{ order.customer.address or '-' }}</p>
+                <p class="mb-0"><strong>电子邮箱：</strong>{{ order.customer.email or '-' }}</p>
+            </div>
+        </div>
+        
+        <!-- 配送信息 -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-truck"></i> 配送信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2"><strong>收货人：</strong>{{ order.recipient_name }}</p>
+                <p class="mb-2"><strong>联系电话：</strong>{{ order.recipient_phone }}</p>
+                <p class="mb-2"><strong>配送地址：</strong>{{ order.delivery_address }}</p>
+                <p class="mb-2">
+                    <strong>期望送达时间：</strong>
+                    {{ order.delivery_date.strftime('%Y-%m-%d %H:%M') if order.delivery_date else '-' }}
+                </p>
+                {% if order.delivery_person %}
+                <p class="mb-0">
+                    <strong>配送员：</strong>{{ order.delivery_person.username }}
+                </p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 支付信息 -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-credit-card"></i> 支付信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    <strong>支付方式：</strong>
+                    {% set payment_map = {
+                        'cash': '现金',
+                        'wechat': '微信支付',
+                        'alipay': '支付宝',
+                        'card': '银行卡'
+                    } %}
+                    {{ payment_map.get(order.payment_method, order.payment_method or '-') }}
+                </p>
+                <p class="mb-2">
+                    <strong>订单金额：</strong><span class="text-primary h5">¥{{ "%.2f"|format(order.total_amount) }}</span>
+                </p>
+                {% if order.discount_amount > 0 %}
+                <p class="mb-2"><strong>优惠金额：</strong><span class="text-danger">-¥{{ "%.2f"|format(order.discount_amount) }}</span></p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 备注信息 -->
+        {% if order.customer_notes or order.internal_notes %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-chat-square-text"></i> 备注信息
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if order.customer_notes %}
+                <p class="mb-2"><strong>客户备注：</strong></p>
+                <p class="text-muted mb-3">{{ order.customer_notes }}</p>
+                {% endif %}
+                {% if order.internal_notes %}
+                <p class="mb-2"><strong>内部备注：</strong></p>
+                <p class="text-muted mb-0">{{ order.internal_notes }}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 分配配送员模态框 -->
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">分配配送员</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('main.assign_delivery', id=order.id) }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="delivery_person_id" class="form-label">选择配送员</label>
+                        <select class="form-select" id="delivery_person_id" name="delivery_person_id" required>
+                            <option value="">请选择配送员</option>
+                            {% for user in users %}
+                                {% if user.role == 'delivery' or user.role == 'staff' %}
+                                <option value="{{ user.id }}" {% if order.delivery_person_id == user.id %}selected{% endif %}>
+                                    {{ user.username }} ({{ '配送员' if user.role == 'delivery' else '员工' }})
+                                </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">确认分配</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 确认签收模态框 -->
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认签收</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('main.confirm_delivery', id=order.id) }}" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="signature" class="form-label">签收人</label>
+                        <input type="text" class="form-control" id="signature" name="signature" 
+                               value="{{ order.recipient_name }}" placeholder="请输入签收人姓名">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success">确认签收</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- 取消订单模态框 -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">取消订单</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('main.cancel_order', id=order.id) }}" method="POST">
+                <div class="modal-body">
+                    <p class="text-danger">确定要取消订单 {{ order.order_number }} 吗？</p>
+                    <div class="mb-3">
+                        <label for="reason" class="form-label">取消原因</label>
+                        <textarea class="form-control" id="reason" name="reason" rows="3" 
+                                  placeholder="请输入取消原因"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger">确认取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}花店订单配送系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background-color: #f8f9fa;
+        }
+        .nav-link.active {
+            background-color: #0d6efd;
+            color: white !important;
+        }
+        .status-badge {
+            font-size: 0.85em;
+        }
+        .card-stat {
+            transition: transform 0.2s;
+        }
+        .card-stat:hover {
+            transform: translateY(-5px);
+        }
+        .main-content {
+            flex: 1;
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-flower1"></i> 花店订单配送系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ current_user.username }}
+                            <span class="badge bg-secondary ms-1">
+                                {% if current_user.role == 'admin' %}管理员
+                                {% elif current_user.role == 'staff' %}员工
+                                {% elif current_user.role == 'delivery' %}配送员
+                                {% endif %}
+                            </span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{{ url_for('main.logout') }}">
+                                <i class="bi bi-box-arrow-right"></i> 退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主体内容 -->
+    <div class="container-fluid flex-grow-1 d-flex p-0">
+        <!-- 侧边栏 -->
+        <div class="sidebar col-md-3 col-lg-2 p-0 bg-light">
+            <nav class="nav flex-column p-3">
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>仪表盘</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('main.index') }}">
+                    <i class="bi bi-speedometer2 me-2"></i> 首页
+                </a>
+                
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>订单管理</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'orders' or request.endpoint == 'order_detail' %}active{% endif %}" href="{{ url_for('main.orders') }}">
+                    <i class="bi bi-receipt me-2"></i> 订单列表
+                </a>
+                <a class="nav-link {% if request.endpoint == 'add_order' %}active{% endif %}" href="{{ url_for('main.add_order') }}">
+                    <i class="bi bi-plus-circle me-2"></i> 新建订单
+                </a>
+                
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>花材与产品</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'materials' %}active{% endif %}" href="{{ url_for('main.materials') }}">
+                    <i class="bi bi-flower2 me-2"></i> 花材管理
+                </a>
+                <a class="nav-link {% if request.endpoint == 'products' %}active{% endif %}" href="{{ url_for('main.products') }}">
+                    <i class="bi bi-box-seam me-2"></i> 产品管理
+                </a>
+                
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>配送管理</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'deliveries' %}active{% endif %}" href="{{ url_for('main.deliveries') }}">
+                    <i class="bi bi-truck me-2"></i> 配送列表
+                </a>
+                
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>售后管理</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'after_sales' %}active{% endif %}" href="{{ url_for('main.after_sales') }}">
+                    <i class="bi bi-exclamation-triangle me-2"></i> 售后列表
+                </a>
+                <a class="nav-link {% if request.endpoint == 'add_after_sales' %}active{% endif %}" href="{{ url_for('main.add_after_sales') }}">
+                    <i class="bi bi-plus-circle me-2"></i> 新建售后
+                </a>
+                
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>数据统计</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'sales_statistics' %}active{% endif %}" href="{{ url_for('main.sales_statistics') }}">
+                    <i class="bi bi-graph-up me-2"></i> 销售统计
+                </a>
+                
+                {% if current_user.role == 'admin' %}
+                <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">
+                    <span>系统管理</span>
+                </h6>
+                <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('main.users') }}">
+                    <i class="bi bi-people me-2"></i> 用户管理
+                </a>
+                <a class="nav-link {% if request.endpoint == 'customers' %}active{% endif %}" href="{{ url_for('main.customers') }}">
+                    <i class="bi bi-person-lines-fill me-2"></i> 客户管理
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+        
+        <!-- 主内容区 -->
+        <main class="col-md-9 col-lg-10 p-4 main-content">
+            <!-- 消息提示 -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            
+            <!-- 页面标题 -->
+            {% block page_header %}
+            <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">{% block page_title %}{% endblock %}</h1>
+                {% block page_actions %}{% endblock %}
+            </div>
+            {% endblock %}
+            
+            <!-- 页面内容 -->
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+    <!-- 未登录状态 - 显示登录页面 -->
+    <div class="container mt-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        {% block login_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
