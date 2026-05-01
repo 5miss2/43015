@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 花店订单配送系统{% endblock %}
+
+{% block page_title %}仪表盘{% endblock %}
+
+{% block page_actions %}
+<div class="btn-toolbar mb-2 mb-md-0">
+    <a href="{{ url_for('main.add_order') }}" class="btn btn-sm btn-primary me-2">
+        <i class="bi bi-plus-circle"></i> 新建订单
+    </a>
+    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()">
+        <i class="bi bi-arrow-clockwise"></i> 刷新
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- 统计卡片 -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-stat border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            今日订单
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_orders }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-receipt text-primary" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-stat border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            待处理订单
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_orders }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-hourglass-split text-warning" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-stat border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            今日销售额
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">¥{{ "%.2f"|format(today_sales) }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-currency-yuan text-success" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-stat border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                            待处理售后
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_after_sales }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2rem;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 待配送订单和最近订单 -->
+<div class="row">
+    <!-- 待配送订单 -->
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-truck"></i> 待配送订单
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if pending_delivery %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>订单号</th>
+                                <th>收货人</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in pending_delivery %}
+                            <tr>
+                                <td>{{ order.order_number }}</td>
+                                <td>{{ order.recipient_name }}</td>
+                                <td>
+                                    {% set status_map = {
+                                        'ready': {'text': '待配送', 'class': 'bg-info'},
+                                        'delivering': {'text': '配送中', 'class': 'bg-warning'}
+                                    } %}
+                                    {% set status = status_map.get(order.status, {'text': order.status, 'class': 'bg-secondary'}) %}
+                                    <span class="badge {{ status.class }}">{{ status.text }}</span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('main.order_detail', id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                                        查看
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-check-circle" style="font-size: 3rem;"></i>
+                    <p class="mt-2">暂无待配送订单</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近订单 -->
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-clock-history"></i> 最近订单
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>订单号</th>
+                                <th>收货人</th>
+                                <th>金额</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('main.order_detail', id=order.id) }}">
+                                        {{ order.order_number }}
+                                    </a>
+                                </td>
+                                <td>{{ order.recipient_name }}</td>
+                                <td>¥{{ "%.2f"|format(order.total_amount) }}</td>
+                                <td>
+                                    {% set status_map = {
+                                        'pending': {'text': '待接单', 'class': 'bg-secondary'},
+                                        'confirmed': {'text': '已接单', 'class': 'bg-primary'},
+                                        'production': {'text': '制作中', 'class': 'bg-info'},
+                                        'ready': {'text': '待配送', 'class': 'bg-warning'},
+                                        'delivering': {'text': '配送中', 'class': 'bg-warning'},
+                                        'delivered': {'text': '已签收', 'class': 'bg-success'},
+                                        'cancelled': {'text': '已取消', 'class': 'bg-danger'},
+                                        'after_sales': {'text': '售后中', 'class': 'bg-danger'}
+                                    } %}
+                                    {% set status = status_map.get(order.status, {'text': order.status, 'class': 'bg-secondary'}) %}
+                                    <span class="badge {{ status.class }}">{{ status.text }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                    <p class="mt-2">暂无订单</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 快捷操作 -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="bi bi-lightning"></i> 快捷操作
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row text-center">
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.add_order') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-plus-circle text-primary" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">新建订单</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.orders', status='pending') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-inbox text-warning" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">待处理订单</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.materials') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-flower2 text-success" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">花材管理</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.products') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-box-seam text-info" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">产品管理</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.sales_statistics') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-graph-up text-primary" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">销售统计</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6 mb-3">
+                <a href="{{ url_for('main.after_sales') }}" class="text-decoration-none">
+                    <div class="card h-100 border-0 bg-light">
+                        <div class="card-body">
+                            <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2.5rem;"></i>
+                            <p class="mt-2 mb-0">售后管理</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

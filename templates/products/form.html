@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}{% if product %}编辑产品{% else %}添加产品{% endif %} - 花店订单配送系统{% endblock %}
+
+{% block page_title %}{% if product %}编辑产品{% else %}添加产品{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('main.products') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回列表
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-box-seam"></i> 产品信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">产品名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ product.name if product else '' }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="category" class="form-label">分类 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">请选择分类</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}" {% if product and product.category == cat %}selected{% endif %}>
+                                    {{ cat }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="price" class="form-label">价格 (元) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="price" name="price" 
+                                   value="{{ product.price if product else 0 }}" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="description" class="form-label">产品描述</label>
+                            <textarea class="form-control" id="description" name="description" rows="3">
+                                {{- product.description if product and product.description else '' -}}
+                            </textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
+                                       {% if not product or product.is_active %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">
+                                    上架销售
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 花材组成 -->
+                    <div class="card mb-3">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-flower2"></i> 花材组成</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="addMaterialRow()">
+                                <i class="bi bi-plus"></i> 添加花材
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm" id="materialsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>花材</th>
+                                            <th>数量</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if product and product.materials %}
+                                            {% for pm in product.materials %}
+                                            <tr>
+                                                <td>
+                                                    <select class="form-select form-select-sm" name="material_ids[]" required>
+                                                        <option value="">请选择花材</option>
+                                                        {% for material in materials %}
+                                                        <option value="{{ material.id }}" {% if pm.material_id == material.id %}selected{% endif %}>
+                                                            {{ material.name }} (库存: {{ material.stock_quantity }} {{ material.unit }})
+                                                        </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" class="form-control form-control-sm" name="quantities[]" 
+                                                           value="{{ pm.quantity }}" min="1" required>
+                                                </td>
+                                                <td>
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">
+                                                        <i class="bi bi-x"></i>
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                        <tr>
+                                            <td>
+                                                <select class="form-select form-select-sm" name="material_ids[]" required>
+                                                    <option value="">请选择花材</option>
+                                                    {% for material in materials %}
+                                                    <option value="{{ material.id }}">
+                                                        {{ material.name }} (库存: {{ material.stock_quantity }} {{ material.unit }})
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <input type="number" class="form-control form-control-sm" name="quantities[]" 
+                                                       value="1" min="1" required>
+                                            </td>
+                                            <td>
+                                                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)">
+                                                    <i class="bi bi-x"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <a href="{{ url_for('main.products') }}" class="btn btn-secondary me-2">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> {% if product %}保存修改{% else %}添加产品{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function addMaterialRow() {
+    var table = document.getElementById('materialsTable').getElementsByTagName('tbody')[0];
+    var newRow = table.insertRow(table.rows.length);
+    
+    // 克隆第一行的HTML结构
+    var firstRow = table.rows[0];
+    newRow.innerHTML = firstRow.innerHTML;
+    
+    // 清空新行的输入值
+    var selects = newRow.getElementsByTagName('select');
+    for (var i = 0; i < selects.length; i++) {
+        selects[i].value = '';
+    }
+    
+    var inputs = newRow.getElementsByTagName('input');
+    for (var i = 0; i < inputs.length; i++) {
+        inputs[i].value = '1';
+    }
+}
+
+function removeRow(btn) {
+    var table = document.getElementById('materialsTable').getElementsByTagName('tbody')[0];
+    if (table.rows.length > 1) {
+        var row = btn.closest('tr');
+        row.remove();
+    } else {
+        alert('至少需要保留一种花材');
+    }
+}
+</script>
+{% endblock %}
+{% endblock %}
