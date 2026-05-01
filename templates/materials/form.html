@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{% if material %}编辑花材{% else %}添加花材{% endif %} - 花店订单配送系统{% endblock %}
+
+{% block page_title %}{% if material %}编辑花材{% else %}添加花材{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('materials') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回列表
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-flower2"></i> 花材信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">花材名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" 
+                                   value="{{ material.name if material else '' }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="category" class="form-label">分类 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">请选择分类</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat }}" {% if material and material.category == cat %}selected{% endif %}>
+                                    {{ cat }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="unit" class="form-label">单位 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="unit" name="unit" required>
+                                <option value="">请选择单位</option>
+                                {% for unit in units %}
+                                <option value="{{ unit }}" {% if material and material.unit == unit %}selected{% endif %}>
+                                    {{ unit }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="stock_quantity" class="form-label">库存数量 <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="stock_quantity" name="stock_quantity" 
+                                   value="{{ material.stock_quantity if material else 0 }}" min="0" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="unit_price" class="form-label">单价 (元) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="unit_price" name="unit_price" 
+                                   value="{{ material.unit_price if material else 0 }}" min="0" step="0.01" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="supplier" class="form-label">供应商</label>
+                            <input type="text" class="form-control" id="supplier" name="supplier" 
+                                   value="{{ material.supplier if material and material.supplier else '' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="expiry_date" class="form-label">保质期</label>
+                            <input type="date" class="form-control" id="expiry_date" name="expiry_date"
+                                   value="{{ material.expiry_date.strftime('%Y-%m-%d') if material and material.expiry_date else '' }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">备注</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="3">
+                            {{- material.notes if material and material.notes else '' -}}
+                        </textarea>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <a href="{{ url_for('materials') }}" class="btn btn-secondary me-2">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> {% if material %}保存修改{% else %}添加花材{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

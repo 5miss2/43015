@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}配送管理 - 花店订单配送系统{% endblock %}
+
+{% block page_title %}配送管理{% endblock %}
+
+{% block content %}
+<!-- 状态筛选 -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        <div class="btn-group" role="group">
+            {% for value, label in status_options %}
+            <a href="{{ url_for('deliveries', status=value) }}" 
+               class="btn btn-sm {% if status == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- 配送列表 -->
+<div class="card shadow mb-4">
+    <div class="card-body">
+        {% if deliveries %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                <thead>
+                    <tr>
+                        <th>订单号</th>
+                        <th>收货人</th>
+                        <th>配送地址</th>
+                        <th>配送员</th>
+                        <th>派单时间</th>
+                        <th>实际送达</th>
+                        <th>签收人</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for delivery in deliveries %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('order_detail', id=delivery.order.id) }}" class="text-decoration-none">
+                                <strong>{{ delivery.order.order_number }}</strong>
+                            </a>
+                        </td>
+                        <td>{{ delivery.order.recipient_name }}</td>
+                        <td class="text-truncate" style="max-width: 200px;" title="{{ delivery.order.delivery_address }}">
+                            {{ delivery.order.delivery_address }}
+                        </td>
+                        <td>{{ delivery.delivery_person.username }}</td>
+                        <td>{{ delivery.dispatch_time.strftime('%Y-%m-%d %H:%M') if delivery.dispatch_time else '-' }}</td>
+                        <td>{{ delivery.actual_delivery_time.strftime('%Y-%m-%d %H:%M') if delivery.actual_delivery_time else '-' }}</td>
+                        <td>{{ delivery.signature or '-' }}</td>
+                        <td>
+                            {% set status_map = {
+                                'dispatched': {'text': '已派单', 'class': 'bg-info'},
+                                'en_route': {'text': '配送中', 'class': 'bg-warning'},
+                                'delivered': {'text': '已送达', 'class': 'bg-success'},
+                                'failed': {'text': '配送失败', 'class': 'bg-danger'}
+                            } %}
+                            {% set status_info = status_map.get(delivery.status, {'text': delivery.status, 'class': 'bg-secondary'}) %}
+                            <span class="badge {{ status_info.class }}">{{ status_info.text }}</span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('order_detail', id=delivery.order.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> 查看订单
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-truck" style="font-size: 4rem;"></i>
+            <h5 class="mt-3">暂无配送记录</h5>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

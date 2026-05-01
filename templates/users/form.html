@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}{% if user %}编辑用户{% else %}添加用户{% endif %} - 花店订单配送系统{% endblock %}
+
+{% block page_title %}{% if user %}编辑用户{% else %}添加用户{% endif %}{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('users') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> 返回列表
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-person"></i> 用户信息
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="username" class="form-label">用户名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username" name="username" 
+                                   value="{{ user.username if user else '' }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="email" class="form-label">邮箱 <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   value="{{ user.email if user else '' }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="role" class="form-label">角色 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="role" name="role" required>
+                                <option value="">请选择角色</option>
+                                {% for role in roles %}
+                                <option value="{{ role }}" {% if user and user.role == role %}selected{% endif %}>
+                                    {% if role == 'admin' %}管理员
+                                    {% elif role == 'staff' %}员工
+                                    {% elif role == 'delivery' %}配送员
+                                    {% else %}{{ role }}
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="password" class="form-label">
+                                密码 {% if not user %}<span class="text-danger">*</span>{% endif %}
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password"
+                                   {% if not user %}required{% endif %}
+                                   placeholder="{% if user %}留空则不修改密码{% else %}请输入密码{% endif %}">
+                            {% if user %}
+                            <small class="text-muted">留空则不修改密码</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-end">
+                        <a href="{{ url_for('users') }}" class="btn btn-secondary me-2">
+                            <i class="bi bi-x"></i> 取消
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check"></i> {% if user %}保存修改{% else %}添加用户{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
